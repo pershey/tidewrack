@@ -2,6 +2,7 @@
 // water column, far silhouettes, a middle layer of scenery and the seabed the fighters stand on.
 // Each frame adds what moves: light shafts, drifting motes, caustic shimmer and a vignette.
 import { GROUND_Y } from './layout.js';
+import { BACKDROP_NAMES, sprite } from './sprites.js';
 import { baked, clouds, grain, vignette } from './texture.js';
 import { H, W } from './theme.js';
 
@@ -256,7 +257,14 @@ function paintDepth(g, depth) {
 export function drawSea(ctx, depth, t) {
   const d = Math.min(2, Math.max(0, depth));
   const p = PALETTES[d];
-  ctx.drawImage(baked(`depth${d}`, W, H, (g) => paintDepth(g, d)), 0, 0);
+  const painted = sprite(`bg-${BACKDROP_NAMES[d]}`);
+  if (painted) {
+    ctx.drawImage(painted, 0, 0, W, H);
+    // push the painting back so the figures and the interface read in front of it
+    ctx.fillStyle = 'rgba(2, 10, 16, 0.32)';
+    ctx.fillRect(0, 0, W, H);
+  }
+  else ctx.drawImage(baked(`depth${d}`, W, H, (g) => paintDepth(g, d)), 0, 0);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 7; i += 1) {

@@ -32,3 +32,7 @@ runs with the autopilot and counts anything wrong. Screenshots: `node tools/capt
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?ref=0xhfwpmz&utm_source=github&utm_medium=readme&utm_campaign=best-roguelike-deckbuilder-game-20261211-1600) · AI agents build software for cash rewards</sub>
+
+## Art
+
+The painted diver, foes, card pictures and depth backdrops in `game/assets/` were generated for this game with SpriteCook (AI image generation) from original prompts, then cut, trimmed and scaled to WebP. The interface (cards, panels, intents, map, energy lamp) is drawn in code with Canvas 2D, and the game falls back to its own procedural drawings if an image fails to load.

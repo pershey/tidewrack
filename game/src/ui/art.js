@@ -1,6 +1,7 @@
 // Everything drawn in Tidewrack is drawn here with canvas paths: no image files. The sea, the
 // diver, eight foe bodies (tinted per foe), intent icons, room glyphs and card pictures.
 import { litSprite } from './texture.js';
+import { sprite } from './sprites.js';
 import { COLORS } from './theme.js';
 
 const TAU = Math.PI * 2;
@@ -164,7 +165,18 @@ export function drawDiver(ctx, x, y, t, flash = 0) {
   ctx.beginPath();
   ctx.ellipse(x, y + 2, 80, 14, 0, 0, TAU);
   ctx.fill();
-  litSprite(ctx, x, y + bob, { x: -80, y: -230, w: 200, h: 236 }, 'rgba(190,255,250,1)', (g) => paintDiver(g, t));
+  const painted = sprite('diver');
+  if (painted) {
+    const h = 244;
+    const w = painted.width * h / painted.height;
+    ctx.save();
+    ctx.shadowColor = 'rgba(150,240,235,0.7)';
+    ctx.shadowBlur = 16;
+    ctx.drawImage(painted, x + 22 - w / 2, y + bob - h + 8, w, h);
+    ctx.restore();
+  } else {
+    litSprite(ctx, x, y + bob, { x: -80, y: -230, w: 200, h: 236 }, 'rgba(190,255,250,1)', (g) => paintDiver(g, t));
+  }
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.fillStyle = 'rgba(210,250,255,0.55)';
@@ -497,6 +509,25 @@ export function drawFoe(ctx, foe, x, y, s, t, flash = 0) {
     ctx.fillStyle = aura;
     ctx.fillRect(x - s, y - s * 1.4, s * 2, s * 1.5);
   }
+  const painted = sprite(`foe-${foe.id}`);
+  if (painted) {
+    const k = Math.min((s * 1.7) / painted.width, (s * 1.02) / painted.height);
+    const w = painted.width * k;
+    const h = painted.height * k;
+    ctx.save();
+    ctx.shadowColor = hsl(foe.hue, 90, 65, 0.75);
+    ctx.shadowBlur = 16;
+    ctx.drawImage(painted, x - w / 2, y + bob - h + s * 0.06, w, h);
+    ctx.restore();
+    if (flash > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = flash * 0.7;
+      ctx.drawImage(painted, x - w / 2, y + bob - h + s * 0.06, w, h);
+      ctx.restore();
+    }
+    return;
+  }
   litSprite(ctx, x, y + bob, { x: -s * 0.8, y: -s * 1.15, w: s * 1.6, h: s * 1.2 }, hsl(foe.hue, 100, 85, 1), (g) => (PLANS[foe.plan] || PLANS.jelly)(g, s, foe.hue, t));
   ctx.save();
   ctx.translate(x, y + bob);
@@ -688,7 +719,7 @@ export function drawCardArt(ctx, def, x, y, w, h, tint) {
   ctx.globalAlpha = 0.55;
   ctx.fillStyle = halo;
   ctx.fillRect(x, y, w, h);
-  ctx.globalAlpha = 0.16;
+  ctx.globalAlpha = sprite(`card-${def.id}`) ? 0 : 0.16;
   ctx.fillStyle = '#ffffff';
   for (let i = 0; i < 3; i += 1) {
     ctx.beginPath();
@@ -714,7 +745,15 @@ export function drawCardArt(ctx, def, x, y, w, h, tint) {
   const r = Math.min(w, h) * 0.42;
   ctx.shadowColor = tint.color;
   ctx.shadowBlur = 16;
-  paintMotif(ctx, def, cx, cy, r, tint);
+  const painted = sprite(`card-${def.id}`);
+  if (painted) {
+    const k = Math.min((w * 0.9) / painted.width, (h * 0.96) / painted.height);
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.drawImage(painted, cx - painted.width * k / 2, y + h / 2 - painted.height * k / 2 + 3, painted.width * k, painted.height * k);
+  } else {
+    paintMotif(ctx, def, cx, cy, r, tint);
+  }
   ctx.restore();
   // a thin dark inner edge so the picture sits behind the frame
   ctx.save();

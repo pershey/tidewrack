@@ -16,6 +16,7 @@ import { hitAt, wireInput } from './ui/input.js';
 import { DRAW_PILE } from './ui/layout.js';
 import { H, W } from './ui/theme.js';
 import { shotSelection, stageShot } from './shots.js';
+import { loadSprites } from './ui/sprites.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -265,6 +266,8 @@ wireInput(canvas, () => game.view, {
   cancel() { game.ui.selected = null; },
   key: onKey,
 });
+
+await loadSprites();
 
 if (shot) {
   // A screenshot scene: a real run, played forward by the autopilot and frozen at the scene.
