@@ -6,7 +6,7 @@ import { chooseEvent, enterRoom, leaveEvent, leaveReward, leaveShop, newRun, nex
 import { clearRun, loadBest, loadRun, recordResult, saveRun } from './rules/save.js';
 import { CARDS } from './data/cards.js';
 import { EVENTS } from './data/events.js';
-import { drawSea } from './ui/art.js';
+import { drawSea } from './ui/backdrop.js';
 import { drawFight, drawFxLayer, drawTopBar } from './ui/drawFight.js';
 import { drawMapScreen } from './ui/drawMap.js';
 import { drawDeckView, drawEnd, drawEvent, drawRest, drawReward, drawShop, drawTitle } from './ui/drawScreens.js';

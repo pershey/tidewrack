@@ -7,84 +7,118 @@ import { cardOptions, flingCost, needsTarget } from '../rules/combat.js';
 import { energyMax } from '../rules/energy.js';
 import { describeIntent } from '../rules/intents.js';
 import { depthName } from '../rules/run.js';
-import { drawDiver, drawFoe, drawIcon, drawSeabed, INTENT_COLORS } from './art.js';
+import { drawDiver, drawFoe, drawIcon, INTENT_COLORS } from './art.js';
 import { drawCard, drawRigTile } from './drawCard.js';
 import { drawRoutePanel } from './drawMap.js';
 import { flashOf } from './fx.js';
 import { DIVER, DISCARD_PILE, DRAW_PILE, END_TURN, ENERGY_ORB, GROUND_Y, RESONANCE_BOX, RIG_PANEL, ROUTE_PANEL, foeBox, foeSize, foeX, handSlot } from './layout.js';
-import { button, COLORS, font, outlined, panel, roundRect } from './theme.js';
+import { brassStroke, framedPanel, grain, rivet } from './texture.js';
+import { button, COLORS, FONT, font, outlined, panel, roundRect } from './theme.js';
+
+/** HP, gold, depth and relics across the top; shared by every screen during a run. */
+/** '#rrggbb' to 'rgba(r,g,b,a)'. */
+function withAlpha(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+function medallion(ctx, x, y, r, fill) {
+  const ring = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, 1, x, y, r);
+  ring.addColorStop(0, '#fff0bf');
+  ring.addColorStop(0.6, '#b8862c');
+  ring.addColorStop(1, '#3e2708');
+  ctx.fillStyle = ring;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.74, 0, Math.PI * 2);
+  ctx.fill();
+}
 
 /** HP, gold, depth and relics across the top; shared by every screen during a run. */
 export function drawTopBar(ctx, run, extra = '') {
-  ctx.fillStyle = 'rgba(3, 12, 18, 0.82)';
-  ctx.fillRect(0, 0, 1280, 44);
-  ctx.fillStyle = COLORS.panelEdge;
-  ctx.fillRect(0, 44, 1280, 2);
+  const bar = ctx.createLinearGradient(0, 0, 0, 46);
+  bar.addColorStop(0, '#1d2a2e');
+  bar.addColorStop(1, '#070d10');
+  ctx.fillStyle = bar;
+  ctx.fillRect(0, 0, 1280, 46);
+  ctx.fillStyle = ctx.createPattern(grain(), 'repeat');
+  ctx.fillRect(0, 0, 1280, 46);
+  ctx.beginPath();
+  ctx.rect(-4, -4, 1288, 50);
+  brassStroke(ctx, 0, 40, 1280, 10, 3);
+  for (let x = 14; x < 1280; x += 160) rivet(ctx, x, 41, 2.5);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  drawIcon(ctx, 'heal', 24, 22, 10, COLORS.hp);
-  ctx.font = font(20, '800');
-  ctx.fillStyle = '#ffd9d9';
-  ctx.fillText(`${run.hp}/${run.maxHp}`, 42, 23);
-  ctx.fillStyle = COLORS.energy;
-  ctx.beginPath();
-  ctx.arc(160, 22, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#4a3200';
-  ctx.font = font(13, '900');
-  ctx.textAlign = 'center';
-  ctx.fillText('$', 160, 23);
-  ctx.textAlign = 'left';
-  ctx.font = font(20, '800');
+  medallion(ctx, 24, 22, 15, '#5a0e14');
+  drawIcon(ctx, 'heal', 24, 22, 7, '#ff6a6a');
+  ctx.font = font(21, '800', FONT.title);
+  outlined(ctx, `${run.hp}/${run.maxHp}`, 46, 23, '#ffd9d9', 'rgba(0,0,0,0.8)', 3);
+  medallion(ctx, 168, 22, 14, '#6b4a00');
   ctx.fillStyle = '#ffe9a8';
-  ctx.fillText(String(run.gold), 178, 23);
-  ctx.font = font(16, '700');
-  ctx.fillStyle = COLORS.foam;
+  ctx.font = font(14, '900');
+  ctx.textAlign = 'center';
+  ctx.fillText('$', 168, 23);
+  ctx.textAlign = 'left';
+  ctx.font = font(21, '800', FONT.title);
+  outlined(ctx, String(run.gold), 189, 23, '#ffe9a8', 'rgba(0,0,0,0.8)', 3);
+  ctx.font = font(16, '700', FONT.title);
   const roomNo = run.path.length;
-  ctx.fillText(`DEPTH ${run.depth + 1} · ${depthName(run).toUpperCase()} · ROOM ${roomNo}/8`, 250, 23);
-  // relics
+  outlined(ctx, `Depth ${run.depth + 1} · ${depthName(run)} · Room ${roomNo}/8`, 256, 23, '#e8f4f2', 'rgba(0,0,0,0.8)', 3);
+  // relics: brass medallions with their initials
   let x = 720;
   for (const id of run.relics) {
-    ctx.fillStyle = '#1b3946';
-    ctx.beginPath();
-    ctx.arc(x, 22, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = COLORS.brass;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = COLORS.brass;
-    ctx.font = font(13, '900');
+    medallion(ctx, x, 22, 16, '#16343d');
+    ctx.fillStyle = '#ffd98a';
+    ctx.font = font(12, '900', FONT.title);
     ctx.textAlign = 'center';
     ctx.fillText(RELICS[id].name.split(' ').map((w) => w[0]).join(''), x, 23);
-    x += 36;
+    x += 38;
   }
   ctx.textAlign = 'right';
   ctx.font = font(15, '700');
-  ctx.fillStyle = COLORS.dim;
+  ctx.fillStyle = '#a9c9cf';
   ctx.fillText(extra || `DECK ${run.deck.length} cards  ·  [D] view deck`, 1266, 23);
 }
 
 function hpBar(ctx, x, y, w, hp, maxHp, block) {
-  roundRect(ctx, x, y, w, 18, 9);
-  ctx.fillStyle = '#2a0b0e';
+  const h = 20;
+  roundRect(ctx, x - 3, y - 3, w + 6, h + 6, 11);
+  ctx.fillStyle = '#1a1008';
+  ctx.fill();
+  brassStroke(ctx, x - 3, y - 3, w + 6, h + 6, 2);
+  roundRect(ctx, x, y, w, h, 9);
+  ctx.fillStyle = '#2a070a';
   ctx.fill();
   if (hp > 0) {
-    roundRect(ctx, x, y, Math.max(18, w * hp / maxHp), 18, 9);
-    ctx.fillStyle = block > 0 ? '#4a90d9' : COLORS.hp;
+    roundRect(ctx, x, y, Math.max(18, w * hp / maxHp), h, 9);
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    if (block > 0) {
+      g.addColorStop(0, '#9fd2ff');
+      g.addColorStop(0.5, '#3d7fd0');
+      g.addColorStop(1, '#1d3f78');
+    } else {
+      g.addColorStop(0, '#ff8f8f');
+      g.addColorStop(0.5, '#d32f37');
+      g.addColorStop(1, '#6e0f16');
+    }
+    ctx.fillStyle = g;
     ctx.fill();
   }
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-  roundRect(ctx, x, y, w, 18, 9);
-  ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = font(14, '800');
-  outlined(ctx, `${hp}/${maxHp}`, x + w / 2, y + 10, '#ffffff', 'rgba(0,0,0,0.8)', 3);
+  ctx.font = font(14, '900');
+  outlined(ctx, `${hp}/${maxHp}`, x + w / 2, y + h / 2 + 1, '#ffffff', 'rgba(0,0,0,0.85)', 3);
   if (block > 0) {
-    drawIcon(ctx, 'block', x - 4, y + 9, 15, '#6fb6ff');
-    ctx.font = font(14, '900');
-    outlined(ctx, String(block), x - 4, y + 10, '#ffffff', '#0a2a50', 3);
+    ctx.save();
+    ctx.shadowColor = 'rgba(110,180,255,0.8)';
+    ctx.shadowBlur = 10;
+    drawIcon(ctx, 'block', x - 8, y + h / 2, 17, '#7fc0ff');
+    ctx.restore();
+    ctx.font = font(15, '900');
+    outlined(ctx, String(block), x - 8, y + h / 2 + 1, '#ffffff', '#0a2a50', 3);
   }
 }
 
@@ -117,22 +151,41 @@ function drawIntent(ctx, foe, diver, x, y) {
   const intent = describeIntent(foe, diver);
   const color = INTENT_COLORS[intent.icon];
   const label = intent.n === null ? '' : intent.x > 1 ? `${intent.n}×${intent.x}` : String(intent.n);
-  ctx.font = font(30, '900');
-  const w = Math.max(96, ctx.measureText(label).width + 66);
+  ctx.font = font(30, '900', FONT.title);
+  const w = Math.max(96, ctx.measureText(label).width + 72);
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 16;
   roundRect(ctx, x - w / 2, y - 26, w, 52, 14);
-  ctx.fillStyle = foe.freeze > 0 ? 'rgba(40,80,100,0.92)' : 'rgba(8, 16, 22, 0.9)';
+  const g = ctx.createLinearGradient(0, y - 26, 0, y + 26);
+  g.addColorStop(0, foe.freeze > 0 ? '#2f6a80' : '#1c2a30');
+  g.addColorStop(1, foe.freeze > 0 ? '#123040' : '#05090b');
+  ctx.fillStyle = g;
   ctx.fill();
+  ctx.restore();
+  roundRect(ctx, x - w / 2, y - 26, w, 52, 14);
   ctx.lineWidth = 3;
   ctx.strokeStyle = color;
   ctx.stroke();
-  drawIcon(ctx, intent.icon, x - w / 2 + 26, y, 15, color);
+  // a small tail pointing down at the foe
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - 8, y + 26);
+  ctx.lineTo(x, y + 34);
+  ctx.lineTo(x + 8, y + 26);
+  ctx.fill();
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  drawIcon(ctx, intent.icon, x - w / 2 + 28, y, 16, color);
+  ctx.restore();
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.font = font(30, '900');
-  outlined(ctx, label, x - w / 2 + 48, y + 2, '#ffffff', 'rgba(0,0,0,0.9)', 4);
+  ctx.font = font(30, '900', FONT.title);
+  outlined(ctx, label, x - w / 2 + 52, y + 2, '#ffffff', 'rgba(0,0,0,0.9)', 5);
   ctx.textAlign = 'center';
   ctx.font = font(12, '800');
-  outlined(ctx, foe.freeze > 0 ? 'FROZEN: SKIPS' : intent.word, x, y + 38, color, 'rgba(0,0,0,0.9)', 3);
+  outlined(ctx, foe.freeze > 0 ? 'FROZEN: SKIPS' : intent.word, x, y + 44, color, 'rgba(0,0,0,0.9)', 3);
 }
 
 function drawResonance(ctx, fight) {
@@ -140,22 +193,33 @@ function drawResonance(ctx, fight) {
     const info = SUIT_INFO[suit];
     const x = RESONANCE_BOX.x + i * (RESONANCE_BOX.w + RESONANCE_BOX.gap);
     const y = RESONANCE_BOX.y;
-    roundRect(ctx, x, y, RESONANCE_BOX.w, RESONANCE_BOX.h, 10);
-    ctx.fillStyle = 'rgba(4, 14, 20, 0.82)';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = info.color;
-    ctx.stroke();
+    framedPanel(ctx, x, y, RESONANCE_BOX.w, RESONANCE_BOX.h, { r: 10, tone: withAlpha(info.color, 0.3), rivets: false, rim: 2 });
+    ctx.fillStyle = info.color;
+    ctx.fillRect(x + 3, y + 6, 4, RESONANCE_BOX.h - 12);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.font = font(14, '900');
-    ctx.fillStyle = info.color;
-    ctx.fillText(info.name, x + 10, y + 14);
+    ctx.font = font(15, '900', FONT.title);
+    outlined(ctx, info.name, x + 14, y + 14, info.color, 'rgba(0,0,0,0.85)', 3);
     for (let p = 0; p < RESONANCE_AT; p += 1) {
+      const lit = p < fight.resonance[suit];
+      const px = x + 100 + p * 22;
+      ctx.save();
+      if (lit) {
+        ctx.shadowColor = info.color;
+        ctx.shadowBlur = 12;
+      }
+      const pg = ctx.createRadialGradient(px - 2, y + 12, 1, px, y + 14, 8);
+      pg.addColorStop(0, lit ? '#ffffff' : 'rgba(255,255,255,0.15)');
+      pg.addColorStop(1, lit ? info.color : 'rgba(0,0,0,0.5)');
+      ctx.fillStyle = pg;
       ctx.beginPath();
-      ctx.arc(x + 76 + p * 20, y + 14, 7, 0, Math.PI * 2);
-      ctx.fillStyle = p < fight.resonance[suit] ? info.color : 'rgba(255,255,255,0.12)';
+      ctx.moveTo(px, y + 5);
+      ctx.lineTo(px + 8, y + 14);
+      ctx.lineTo(px, y + 23);
+      ctx.lineTo(px - 8, y + 14);
+      ctx.closePath();
       ctx.fill();
+      ctx.restore();
       ctx.strokeStyle = info.color;
       ctx.lineWidth = 1.5;
       ctx.stroke();
@@ -199,21 +263,53 @@ function drawRigPanel(ctx, fight, fx, ui, hits) {
 
 function drawEnergy(ctx, run, fight) {
   const { x, y, r } = ENERGY_ORB;
-  const g = ctx.createRadialGradient(x - 14, y - 16, 6, x, y, r);
-  g.addColorStop(0, '#fff7c2');
-  g.addColorStop(0.45, '#ffc93d');
-  g.addColorStop(1, '#8a4b00');
-  ctx.fillStyle = 'rgba(255,210,80,0.18)';
+  const lit = fight.energy > 0;
+  // glow, a toothed brass ring, then the lamp glass with a swirl of light inside
+  const glow = ctx.createRadialGradient(x, y, r * 0.6, x, y, r + 30);
+  glow.addColorStop(0, lit ? 'rgba(255,200,70,0.45)' : 'rgba(0,0,0,0)');
+  glow.addColorStop(1, 'rgba(255,200,70,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - r - 30, y - r - 30, (r + 30) * 2, (r + 30) * 2);
   ctx.beginPath();
-  ctx.arc(x, y, r + 10, 0, Math.PI * 2);
+  for (let i = 0; i < 32; i += 1) {
+    const a = (i / 32) * Math.PI * 2;
+    const rr = i % 2 === 0 ? r + 12 : r + 7;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  const ring = ctx.createRadialGradient(x - r * 0.5, y - r * 0.5, 4, x, y, r + 12);
+  ring.addColorStop(0, '#fff0bf');
+  ring.addColorStop(0.55, '#b8862c');
+  ring.addColorStop(1, '#3e2708');
+  ctx.fillStyle = ring;
   ctx.fill();
-  ctx.fillStyle = fight.energy > 0 ? g : '#3a3020';
+  const g = ctx.createRadialGradient(x - 16, y - 18, 4, x, y, r);
+  g.addColorStop(0, lit ? '#fffbe0' : '#6a5a40');
+  g.addColorStop(0.4, lit ? '#ffc93d' : '#3a3020');
+  g.addColorStop(1, lit ? '#7a3200' : '#151008');
+  ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#3a2200';
-  ctx.stroke();
+  if (lit) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(255,240,180,0.35)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i += 1) {
+      ctx.beginPath();
+      ctx.arc(x, y, r * (0.35 + i * 0.2), i * 2.1, i * 2.1 + 2.2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.3, y - r * 0.5, r * 0.35, r * 0.15, -0.5, 0, Math.PI * 2);
+  ctx.fill();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = font(40, '900');
@@ -224,16 +320,25 @@ function drawEnergy(ctx, run, fight) {
 
 function drawPile(ctx, box, label, count, color, hint) {
   panel(ctx, box.x, box.y, box.w, box.h, 10);
+  // a small stack of card backs
   for (let i = 2; i >= 0; i -= 1) {
-    roundRect(ctx, box.x + 12 + i * 4, box.y + 8 - i * 3, 30, 40, 5);
-    ctx.fillStyle = i === 0 ? color : 'rgba(255,255,255,0.18)';
+    const cx = box.x + 14 + i * 4;
+    const cy = box.y + 7 - i * 3;
+    roundRect(ctx, cx, cy, 30, 40, 4);
+    const g = ctx.createLinearGradient(cx, cy, cx + 30, cy + 40);
+    g.addColorStop(0, i === 0 ? color : '#5b6a70');
+    g.addColorStop(1, i === 0 ? '#0d2430' : '#1c2427');
+    ctx.fillStyle = g;
     ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#d9b25e';
+    ctx.stroke();
   }
+  drawIcon(ctx, 'gear', box.x + 29, box.y + 27, 8, 'rgba(255,230,170,0.8)');
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.font = font(22, '900');
-  ctx.fillStyle = COLORS.foam;
-  ctx.fillText(`${label} ${count}`, box.x + 58, box.y + 20);
+  ctx.font = font(22, '900', FONT.title);
+  outlined(ctx, `${label} ${count}`, box.x + 58, box.y + 20, '#fff4d6', 'rgba(0,0,0,0.8)', 3);
   ctx.font = font(11, '700');
   ctx.fillStyle = COLORS.dim;
   ctx.fillText(hint, box.x + 58, box.y + 40);
@@ -241,7 +346,6 @@ function drawPile(ctx, box, label, count, color, hint) {
 
 /** The whole fight screen. `ui`: { selected, target, hover }, `hits` collects click targets. */
 export function drawFight(ctx, run, fight, ui, fx, t, hits) {
-  drawSeabed(ctx, GROUND_Y + 8, run.depth);
   drawTopBar(ctx, run);
   drawResonance(ctx, fight);
   drawRoutePanel(ctx, run, ROUTE_PANEL, t);

@@ -69,10 +69,58 @@ export function drawRoutePanel(ctx, run, box, t) {
   drawRoute(ctx, run, { x: box.x, y: box.y + 20, w: box.w, h: box.h - 26 }, 10, t, null);
 }
 
+/** A sounding chart under the route: a faint grid, depth contours and a compass rose. */
+function drawChartLines(ctx, box) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(box.x, box.y, box.w, box.h);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(150,210,220,0.07)';
+  ctx.lineWidth = 1;
+  for (let x = box.x; x < box.x + box.w; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, box.y);
+    ctx.lineTo(x, box.y + box.h);
+    ctx.stroke();
+  }
+  for (let y = box.y; y < box.y + box.h; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(box.x, y);
+    ctx.lineTo(box.x + box.w, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(224,181,90,0.10)';
+  ctx.lineWidth = 2;
+  for (let i = 1; i < 7; i += 1) {
+    ctx.beginPath();
+    for (let x = 0; x <= box.w; x += 20) {
+      const y = box.y + i * 100 + Math.sin(x * 0.012 + i * 1.3) * 26 + Math.sin(x * 0.031 + i) * 8;
+      if (x === 0) ctx.moveTo(box.x + x, y);
+      else ctx.lineTo(box.x + x, y);
+    }
+    ctx.stroke();
+  }
+  // compass rose in the corner
+  const cx = box.x + box.w - 60;
+  const cy = box.y + box.h - 60;
+  ctx.fillStyle = 'rgba(224,181,90,0.22)';
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2;
+    const len = i % 2 === 0 ? 42 : 24;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+    ctx.lineTo(cx + Math.cos(a + 0.35) * 8, cy + Math.sin(a + 0.35) * 8);
+    ctx.lineTo(cx + Math.cos(a - 0.35) * 8, cy + Math.sin(a - 0.35) * 8);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** The full map screen: pick the next room. */
 export function drawMapScreen(ctx, run, t, hits, hover) {
   const box = { x: 300, y: 70, w: 680, h: 710 };
   panel(ctx, box.x - 10, box.y - 10, box.w + 20, box.h + 20, 18);
+  drawChartLines(ctx, box);
   drawRoute(ctx, run, box, 21, t, hits);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
