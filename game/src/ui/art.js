@@ -668,6 +668,14 @@ export function drawRoomGlyph(ctx, kind, x, y, r) {
   ctx.stroke();
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
+  const img = sprite(`room-${kind}`);
+  if (img) {
+    // the painted icon, fitted inside the ring
+    const k = (r * 1.5) / Math.max(img.width, img.height);
+    ctx.drawImage(img, -img.width * k / 2, -img.height * k / 2, img.width * k, img.height * k);
+    ctx.restore();
+    return;
+  }
   const g = r * 0.55;
   if (kind === 'fight') drawIcon(ctx, 'attack', 0, g * 0.1, g, color);
   else if (kind === 'elite') {
@@ -934,4 +942,13 @@ function paintMotif(ctx, def, cx, cy, r, tint) {
       ctx.fill();
     }
   }
+}
+
+/** A relic's painted icon centred at (x, y) inside a box of side `size`; false if not loaded. */
+export function drawRelicIcon(ctx, id, x, y, size) {
+  const img = sprite(`relic-${id}`);
+  if (!img) return false;
+  const k = size / Math.max(img.width, img.height);
+  ctx.drawImage(img, x - img.width * k / 2, y - img.height * k / 2, img.width * k, img.height * k);
+  return true;
 }

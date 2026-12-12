@@ -5,7 +5,7 @@ import { EVENTS } from '../data/events.js';
 import { RELICS } from '../data/relics.js';
 import { REST_HEAL, eventChoiceAllowed, runSummary } from '../rules/run.js';
 import { RELIC_PRICE, SCOUR_PRICE, scourTarget } from '../rules/shop.js';
-import { drawDiver, drawRoomGlyph } from './art.js';
+import { drawDiver, drawRelicIcon, drawRoomGlyph } from './art.js';
 import { CARD_H, CARD_W, drawCard } from './drawCard.js';
 import { drawTopBar } from './drawFight.js';
 import { button, COLORS, font, outlined, panel, wrapText } from './theme.js';
@@ -26,14 +26,15 @@ function relicBadge(ctx, id, x, y) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.font = font(13, '900');
+  const pad = drawRelicIcon(ctx, id, x + 34, y + 32, 50) ? 64 : 16;
   ctx.fillStyle = COLORS.brass;
-  ctx.fillText('RELIC', x + 16, y + 18);
+  ctx.fillText('RELIC', x + pad, y + 18);
   ctx.font = font(18, '800');
   ctx.fillStyle = COLORS.foam;
-  ctx.fillText(RELICS[id].name, x + 70, y + 18);
+  ctx.fillText(RELICS[id].name, x + pad + 54, y + 18);
   ctx.font = font(14, '600');
   ctx.fillStyle = COLORS.dim;
-  ctx.fillText(RELICS[id].text, x + 16, y + 44);
+  ctx.fillText(RELICS[id].text, x + pad, y + 44);
 }
 
 export function drawTitle(ctx, t, hits, hover, saved, best) {

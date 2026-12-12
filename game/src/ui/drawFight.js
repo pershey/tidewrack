@@ -7,7 +7,7 @@ import { cardOptions, flingCost, needsTarget } from '../rules/combat.js';
 import { energyMax } from '../rules/energy.js';
 import { describeIntent } from '../rules/intents.js';
 import { depthName } from '../rules/run.js';
-import { drawDiver, drawFoe, drawIcon, INTENT_COLORS } from './art.js';
+import { drawDiver, drawFoe, drawIcon, drawRelicIcon, INTENT_COLORS } from './art.js';
 import { drawCard, drawRigTile } from './drawCard.js';
 import { drawRoutePanel } from './drawMap.js';
 import { flashOf } from './fx.js';
@@ -71,16 +71,41 @@ export function drawTopBar(ctx, run, extra = '') {
   let x = 720;
   for (const id of run.relics) {
     medallion(ctx, x, 22, 16, '#16343d');
-    ctx.fillStyle = '#ffd98a';
-    ctx.font = font(12, '900', FONT.title);
-    ctx.textAlign = 'center';
-    ctx.fillText(RELICS[id].name.split(' ').map((w) => w[0]).join(''), x, 23);
+    if (!drawRelicIcon(ctx, id, x, 22, 25)) {
+      ctx.fillStyle = '#ffd98a';
+      ctx.font = font(12, '900', FONT.title);
+      ctx.textAlign = 'center';
+      ctx.fillText(RELICS[id].name.split(' ').map((w) => w[0]).join(''), x, 23);
+    }
     x += 38;
   }
   ctx.textAlign = 'right';
   ctx.font = font(15, '700');
   ctx.fillStyle = '#a9c9cf';
   ctx.fillText(extra || `DECK ${run.deck.length} cards  ·  [D] view deck`, 1266, 23);
+}
+
+/** The name and effect of the top-bar relic under the pointer, in a panel just below it. */
+export function drawRelicTip(ctx, run, mx, my) {
+  if (mx === undefined || my < 4 || my > 40) return;
+  const i = Math.round((mx - 720) / 38);
+  const id = run.relics[i];
+  if (!id || Math.abs(mx - (720 + i * 38)) > 17) return;
+  const def = RELICS[id];
+  ctx.save();
+  ctx.font = font(14, '600');
+  const w = Math.max(220, ctx.measureText(def.text).width + 32);
+  const x = Math.min(1270 - w, Math.max(10, 720 + i * 38 - w / 2));
+  panel(ctx, x, 46, w, 60, 10);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = font(16, '800');
+  ctx.fillStyle = COLORS.brass;
+  ctx.fillText(def.name, x + 16, 66);
+  ctx.font = font(14, '600');
+  ctx.fillStyle = COLORS.foam;
+  ctx.fillText(def.text, x + 16, 88);
+  ctx.restore();
 }
 
 function hpBar(ctx, x, y, w, hp, maxHp, block) {

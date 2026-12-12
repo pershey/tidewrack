@@ -7,7 +7,7 @@ import { clearRun, loadBest, loadRun, recordResult, saveRun } from './rules/save
 import { CARDS } from './data/cards.js';
 import { EVENTS } from './data/events.js';
 import { drawSea } from './ui/backdrop.js';
-import { drawFight, drawFxLayer, drawTopBar } from './ui/drawFight.js';
+import { drawFight, drawFxLayer, drawRelicTip, drawTopBar } from './ui/drawFight.js';
 import { drawMapScreen } from './ui/drawMap.js';
 import { drawDeckView, drawEnd, drawEvent, drawRest, drawReward, drawShop, drawTitle } from './ui/drawScreens.js';
 import { makeFx, stepFx, takeEvents } from './ui/fx.js';
@@ -236,6 +236,7 @@ function render() {
       default: drawEnd(ctx, run, game.t, hits, hover, game.best); break;
     }
     if (run.screen === 'fight') drawFxLayer(ctx, game.fx);
+    if (!game.ui.deck && run.screen !== 'won' && run.screen !== 'over') drawRelicTip(ctx, run, game.ui.mx, game.ui.my);
     if (game.ui.deck) { hits.length = 0; drawDeckView(ctx, run, hits); }
   }
   ctx.restore();
@@ -261,7 +262,7 @@ function frame(now) {
 resize();
 window.addEventListener('resize', resize);
 wireInput(canvas, () => game.view, {
-  move(x, y) { game.ui.hover = hitAt(game.hits, x, y); canvas.style.cursor = game.ui.hover ? 'pointer' : 'default'; },
+  move(x, y) { game.ui.mx = x; game.ui.my = y; game.ui.hover = hitAt(game.hits, x, y); canvas.style.cursor = game.ui.hover ? 'pointer' : 'default'; },
   click(x, y) { const hit = hitAt(game.hits, x, y); if (hit) act(hit.action); else if (game.ui.selected !== null) game.ui.selected = null; },
   cancel() { game.ui.selected = null; },
   key: onKey,

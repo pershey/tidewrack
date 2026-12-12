@@ -16,6 +16,8 @@ const CARD_ART = [
 ];
 const PROPS = ['chest', 'lantern', 'gold'];
 const BACKDROPS = ['shallows', 'kelp', 'forge'];
+const RELIC_ICONS = ['old_helmet', 'brass_compass', 'cork_float', 'spare_hull', 'third_clamp', 'tar_gloves', 'tuning_shell', 'lucky_lure', 'pressure_gauge', 'bell_shard'];
+const ROOM_ICONS = ['fight', 'elite', 'event', 'shop', 'rest', 'boss'];
 
 const images = new Map();
 
@@ -32,6 +34,8 @@ export function loadSprites() {
     ...PROPS.map((n) => `foe-${n}`),
     ...CARD_ART.map((n) => `card-${n}`),
     ...BACKDROPS.map((n) => `bg-${n}`),
+    ...RELIC_ICONS.map((n) => `relic-${n}`),
+    ...ROOM_ICONS.map((n) => `room-${n}`),
   ];
   return Promise.all(names.map((name) => new Promise((done) => {
     const img = new Image();
